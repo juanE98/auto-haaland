@@ -257,6 +257,32 @@ def _safe_float(value: Any) -> float:
     return result if math.isfinite(result) else 0.0
 
 
+def previous_season_history(
+    history_past: list[dict[str, Any]], season: str
+) -> list[dict[str, Any]]:
+    """Keep only the record for the season immediately preceding ``season``.
+
+    The FPL API lists every past top-flight season a player appeared in, so the
+    latest entry can be years old. Training matches players against the
+    preceding season only; live features must use the same definition.
+
+    ``season`` must be the season the data belongs to. A season string taken
+    from the calendar lags the FPL relaunch until 1 August, so a run in that
+    window selects a record one season too old.
+
+    Args:
+        history_past: ``history_past`` records from the element-summary endpoint
+        season: Current season in ``YYYY_YY`` format, for example ``2026_27``
+    """
+    start_year = int(season[:4]) - 1
+    season_name = f"{start_year}/{(start_year + 1) % 100:02d}"
+    return [
+        record
+        for record in history_past
+        if isinstance(record, dict) and record.get("season_name") == season_name
+    ]
+
+
 def compute_prior_features(
     history_past: list[dict[str, Any]],
 ) -> dict[str, float]:

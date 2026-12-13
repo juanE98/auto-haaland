@@ -52,6 +52,7 @@ from lambdas.common.feature_config import (  # noqa: E402
     compute_prior_team_context,
     compute_rolling_features,
     get_prior_team_features,
+    previous_season_history,
 )
 from lambdas.common.fpl_api import FPLApiClient  # noqa: E402
 
@@ -146,6 +147,7 @@ def get_team_attack_defence_map(
 def fetch_all_player_histories(
     api_client: FPLApiClient,
     player_ids: list[int],
+    season: str,
     batch_size: int = BATCH_SIZE,
     batch_delay: float = BATCH_DELAY,
 ) -> dict[int, dict[str, list[dict]]]:
@@ -155,6 +157,8 @@ def fetch_all_player_histories(
     Args:
         api_client: FPL API client
         player_ids: List of player IDs to fetch
+        season: Current season (YYYY_YY); only the preceding season is kept as
+            previous-season history, matching the historical training data
         batch_size: Number of players per batch
         batch_delay: Delay between batches in seconds
 
@@ -179,7 +183,9 @@ def fetch_all_player_histories(
                 summary = api_client.get_player_summary(player_id)
                 all_histories[player_id] = {
                     "history": summary.get("history", []),
-                    "history_past": summary.get("history_past", []),
+                    "history_past": previous_season_history(
+                        summary.get("history_past", []), season
+                    ),
                 }
             except Exception as e:
                 logger.warning(f"Failed to fetch history for player {player_id}: {e}")
@@ -641,7 +647,7 @@ def main():
         player_ids = [p["id"] for p in players]
         logger.info(f"Fetching histories for {len(player_ids)} players...")
         all_histories = fetch_all_player_histories(
-            api_client, player_ids, batch_size=args.batch_size
+            api_client, player_ids, season, batch_size=args.batch_size
         )
 
         # Step 4: Process each target gameweek
