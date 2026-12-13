@@ -2,6 +2,13 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Auto-Haaland FPL Prediction System
 
+Metadata:
+  cfn-lint:
+    config:
+      # SAM's generated usage-plan resources carry DependsOn entries that are already implied by Ref.
+      ignore_checks:
+        - W3005
+
 Parameters:
   Environment:
     Type: String
@@ -9,10 +16,6 @@ Parameters:
     AllowedValues:
       - dev
       - prod
-  CorsAllowOrigin:
-    Type: String
-    Default: "*"
-    Description: "CORS allowed origin for API requests"
 
 Globals:
   Function:
@@ -175,7 +178,6 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref FPLPredictionsTable
-          CORS_ALLOW_ORIGIN: !Ref CorsAllowOrigin
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref FPLPredictionsTable
@@ -258,30 +260,15 @@ Resources:
       MethodSettings:
         - ResourcePath: "/*"
           HttpMethod: "*"
-          ThrottlingBurstLimit: 100
-          ThrottlingRateLimit: 50
-      Cors:
-        AllowOrigin: !Sub "'${CorsAllowOrigin}'"
-        AllowHeaders: "'Content-Type'"
-        AllowMethods: "'GET,OPTIONS'"
-
-Outputs:
-  ApiEndpoint:
-    Description: API Gateway endpoint URL
-    Value: !Sub "https://${FPLApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}/"
-
-  StateMachineArn:
-    Description: Step Functions State Machine ARN
-    Value: !Ref FPLPipelineStateMachine
-
-  DataBucketName:
-    Description: S3 Bucket for FPL data
-    Value: !Ref FPLDataBucket
-
-  PredictionsTableName:
-    Description: DynamoDB table for predictions
-    Value: !Ref FPLPredictionsTable
-
-  AlertTopicArn:
-    Description: SNS Topic ARN for alerts
-    Value: !Ref AlertTopic
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
+      Auth:
+        ApiKeyRequired: true
+        UsagePlan:
+          CreateUsagePlan: PER_API
+          Quota:
+            Limit: 500
+            Period: DAY
+          Throttle:
+            BurstLimit: 10
+            RateLimit: 5

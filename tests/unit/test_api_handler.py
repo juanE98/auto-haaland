@@ -600,8 +600,8 @@ class TestCORSHeaders:
     """Tests for CORS headers."""
 
     @patch("lambdas.api_handler.handler.get_table")
-    def test_cors_headers_present(self, mock_get_table, mock_context):
-        """Test CORS headers are present in response."""
+    def test_response_has_no_access_control_headers(self, mock_get_table, mock_context):
+        """Test response omits Access-Control-Allow-Origin."""
         mock_table = MagicMock()
         mock_table.query.return_value = {"Items": []}
         mock_get_table.return_value = mock_table
@@ -611,7 +611,11 @@ class TestCORSHeaders:
 
         response = handler(event, mock_context)
 
-        assert "Access-Control-Allow-Origin" in response["multiValueHeaders"]
+        headers = {
+            **response.get("headers", {}),
+            **response.get("multiValueHeaders", {}),
+        }
+        assert "Access-Control-Allow-Origin" not in headers
 
 
 class TestHandler:
