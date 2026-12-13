@@ -129,17 +129,19 @@ train-and-upload:
 
 API_ENDPOINT ?= $(shell aws ssm get-parameter --name /auto-haaland/$(ENV)/api-endpoint --query Parameter.Value --output text --region ap-southeast-2 2>/dev/null)
 STATE_MACHINE_ARN ?= $(shell aws ssm get-parameter --name /auto-haaland/$(ENV)/state-machine-arn --query Parameter.Value --output text --region ap-southeast-2 2>/dev/null)
+# Expanded by the shell at run time, so make echoes the command rather than the key.
+API_KEY_LOOKUP = $${API_KEY:-$$(aws apigateway get-api-key --api-key "$$(aws cloudformation describe-stack-resource --stack-name auto-haaland-$(ENV) --logical-resource-id FPLApiApiKey --query StackResourceDetail.PhysicalResourceId --output text --region ap-southeast-2)" --include-value --query value --output text --region ap-southeast-2 2>/dev/null)}
 top:
 ifndef GW
 	$(error GW is required. Usage: make top GW=22)
 endif
-	venv/bin/python -m cli.fpl --endpoint $(API_ENDPOINT) top -g $(GW) $(if $(LIMIT),-n $(LIMIT),) $(if $(SORT),-s $(SORT),)
+	API_KEY="$(API_KEY_LOOKUP)" venv/bin/python -m cli.fpl --endpoint $(API_ENDPOINT) top -g $(GW) $(if $(LIMIT),-n $(LIMIT),) $(if $(SORT),-s $(SORT),)
 
 haul:
 ifndef GW
 	$(error GW is required. Usage: make haul GW=24)
 endif
-	venv/bin/python -m cli.fpl --endpoint $(API_ENDPOINT) top -g $(GW) $(if $(LIMIT),-n $(LIMIT),) -s haul
+	API_KEY="$(API_KEY_LOOKUP)" venv/bin/python -m cli.fpl --endpoint $(API_ENDPOINT) top -g $(GW) $(if $(LIMIT),-n $(LIMIT),) -s haul
 
 player:
 ifndef ID
@@ -148,7 +150,7 @@ endif
 ifndef GW
 	$(error GW is required. Usage: make player ID=328 GW=22)
 endif
-	venv/bin/python -m cli.fpl --endpoint $(API_ENDPOINT) player $(ID) -g $(GW)
+	API_KEY="$(API_KEY_LOOKUP)" venv/bin/python -m cli.fpl --endpoint $(API_ENDPOINT) player $(ID) -g $(GW)
 
 compare:
 ifndef IDS
@@ -157,13 +159,13 @@ endif
 ifndef GW
 	$(error GW is required. Usage: make compare IDS=328,350 GW=22)
 endif
-	venv/bin/python -m cli.fpl --endpoint $(API_ENDPOINT) compare $(IDS) -g $(GW)
+	API_KEY="$(API_KEY_LOOKUP)" venv/bin/python -m cli.fpl --endpoint $(API_ENDPOINT) compare $(IDS) -g $(GW)
 
 predictions:
 ifndef GW
 	$(error GW is required. Usage: make predictions GW=22)
 endif
-	venv/bin/python -m cli.fpl --endpoint $(API_ENDPOINT) predictions -g $(GW)
+	API_KEY="$(API_KEY_LOOKUP)" venv/bin/python -m cli.fpl --endpoint $(API_ENDPOINT) predictions -g $(GW)
 
 run-pipeline:
 	@echo "Triggering FPL prediction pipeline$(if $(GW), for GW$(GW),)..."

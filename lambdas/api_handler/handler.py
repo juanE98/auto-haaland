@@ -17,7 +17,7 @@ from decimal import Decimal
 from typing import Any
 
 from aws_lambda_powertools import Logger
-from aws_lambda_powertools.event_handler import APIGatewayRestResolver, CORSConfig
+from aws_lambda_powertools.event_handler import APIGatewayRestResolver
 from aws_lambda_powertools.event_handler.exceptions import (
     BadRequestError,
     NotFoundError,
@@ -29,12 +29,7 @@ from botocore.exceptions import ClientError
 from common.aws_clients import get_dynamodb_resource
 
 logger = Logger(service="fpl-api")
-cors_config = CORSConfig(
-    allow_origin=os.getenv("CORS_ALLOW_ORIGIN", "*"),
-    allow_headers=["Content-Type"],
-    max_age=300,
-)
-app = APIGatewayRestResolver(cors=cors_config)
+app = APIGatewayRestResolver()
 
 TABLE_NAME = os.getenv("TABLE_NAME", "fpl-predictions")
 AWS_ENDPOINT_URL = os.getenv("AWS_ENDPOINT_URL")

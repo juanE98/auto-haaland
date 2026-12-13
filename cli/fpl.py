@@ -1,6 +1,7 @@
 """FPL Prediction CLI - Query predictions, trigger pipeline, and manage data."""
 
 import json
+import os
 import subprocess
 import sys
 
@@ -47,7 +48,8 @@ class FPLClient:
     def _get(self, path: str, params: dict) -> dict:
         """Make GET request to API."""
         url = f"{self.base_url}{path}"
-        response = httpx.get(url, params=params, timeout=30.0)
+        headers = {"x-api-key": key} if (key := os.getenv("API_KEY")) else {}
+        response = httpx.get(url, params=params, headers=headers, timeout=30.0)
         response.raise_for_status()
         return response.json()
 
