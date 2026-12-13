@@ -1011,3 +1011,42 @@ class TestLambdaImports:
             + "\n".join(violations)
             + "\n\nUse 'from common.' instead of 'from lambdas.common.'"
         )
+
+
+@pytest.mark.unit
+class TestPreviousSeasonHistory:
+    def test_keeps_only_immediately_preceding_season(self):
+        history_past = [
+            {"season_name": "2020/21", "minutes": 2779},
+            {"season_name": "2025/26", "minutes": 1477},
+        ]
+
+        result = feature_config.previous_season_history(history_past, "2026_27")
+
+        assert result == [{"season_name": "2025/26", "minutes": 1477}]
+
+    def test_drops_stale_latest_season(self):
+        """A player whose last top-flight season was years ago has no prior."""
+        history_past = [
+            {"season_name": "2016/17", "minutes": 353},
+            {"season_name": "2020/21", "minutes": 2779},
+        ]
+
+        assert feature_config.previous_season_history(history_past, "2026_27") == []
+
+    def test_handles_empty_and_malformed_records(self):
+        assert feature_config.previous_season_history([], "2026_27") == []
+        assert (
+            feature_config.previous_season_history(
+                [None, {"minutes": 90}, "2025/26"], "2026_27"
+            )
+            == []
+        )
+
+    def test_century_rollover_season_name(self):
+        history_past = [{"season_name": "1999/00", "minutes": 90}]
+
+        assert (
+            feature_config.previous_season_history(history_past, "2000_01")
+            == history_past
+        )

@@ -30,6 +30,7 @@ from common.feature_config import (
     compute_prior_team_context,
     compute_rolling_features,
     get_prior_team_features,
+    previous_season_history,
 )
 
 # Configure logging
@@ -87,7 +88,9 @@ def load_player_histories_from_s3(
             player_id = int(player_id_str)
             histories[player_id] = {
                 "history": player_data.get("history", []),
-                "history_past": player_data.get("history_past", []),
+                "history_past": previous_season_history(
+                    player_data.get("history_past", []), season
+                ),
             }
         logger.info(f"Loaded combined histories for {len(histories)} players")
         return histories
@@ -125,7 +128,9 @@ def load_player_histories_from_s3(
                     )
                     histories[player_id] = {
                         "history": data.get("history", []),
-                        "history_past": data.get("history_past", []),
+                        "history_past": previous_season_history(
+                            data.get("history_past", []), season
+                        ),
                     }
                 except Exception as e:
                     logger.warning(f"Failed to load {key}: {e}")

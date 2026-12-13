@@ -26,9 +26,25 @@ def test_fetch_player_histories_retains_previous_season_summary():
         "history_past": [{"season_name": "2025/26", "total_points": 180}],
     }
 
-    result = fetch_all_player_histories(api_client, [100], batch_delay=0)
+    result = fetch_all_player_histories(api_client, [100], "2026_27", batch_delay=0)
 
     assert result[100] == api_client.get_player_summary.return_value
+
+
+@pytest.mark.unit
+def test_fetch_player_histories_drops_stale_prior_seasons():
+    api_client = Mock()
+    api_client.get_player_summary.return_value = {
+        "history": [{"round": 1, "total_points": 5}],
+        "history_past": [{"season_name": "2020/21", "total_points": 80}],
+    }
+
+    result = fetch_all_player_histories(api_client, [100], "2026_27", batch_delay=0)
+
+    assert result[100] == {
+        "history": [{"round": 1, "total_points": 5}],
+        "history_past": [],
+    }
 
 
 # === Data Leakage Prevention ===

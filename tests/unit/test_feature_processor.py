@@ -870,7 +870,7 @@ class TestLoadPlayerHistoriesFromS3:
             )
         }
 
-        result = load_player_histories_from_s3(mock_s3, "test-bucket", 20, "2024_25")
+        result = load_player_histories_from_s3(mock_s3, "test-bucket", 20, "2026_27")
 
         # Keys should be converted to int
         assert 350 in result
@@ -884,8 +884,68 @@ class TestLoadPlayerHistoriesFromS3:
         # Should have tried the combined file
         mock_s3.get_object.assert_called_once_with(
             Bucket="test-bucket",
-            Key="raw/season_2024_25/gw20_player_histories.json",
+            Key="raw/season_2026_27/gw20_player_histories.json",
         )
+
+    def test_combined_histories_drop_stale_prior_seasons(self):
+        """Only the immediately preceding season counts as prior-season data."""
+        mock_s3 = Mock()
+        combined_data = {
+            "350": {
+                "history": [],
+                "history_past": [
+                    {"season_name": "2025/26", "minutes": 1477},
+                ],
+            },
+            "328": {
+                "history": [],
+                "history_past": [
+                    {"season_name": "2016/17", "minutes": 353},
+                    {"season_name": "2020/21", "minutes": 2779},
+                ],
+            },
+        }
+        mock_s3.get_object.return_value = {
+            "Body": Mock(
+                read=Mock(return_value=json.dumps(combined_data).encode("utf-8"))
+            )
+        }
+
+        result = load_player_histories_from_s3(mock_s3, "test-bucket", 15, "2026_27")
+
+        assert result[350]["history_past"] == combined_data["350"]["history_past"]
+        assert result[328]["history_past"] == []
+
+    def test_individual_files_drop_stale_prior_seasons(self):
+        """The individual-file fallback applies the same prior-season rule."""
+        from botocore.exceptions import ClientError
+
+        mock_s3 = Mock()
+        player_data = {
+            "history": [],
+            "history_past": [{"season_name": "2020/21", "minutes": 2779}],
+        }
+
+        def get_object_side_effect(**kwargs):
+            if kwargs["Key"].endswith("_player_histories.json"):
+                raise ClientError(
+                    {"Error": {"Code": "NoSuchKey", "Message": "Not found"}},
+                    "GetObject",
+                )
+            return {
+                "Body": Mock(
+                    read=Mock(return_value=json.dumps(player_data).encode("utf-8"))
+                )
+            }
+
+        mock_s3.get_object.side_effect = get_object_side_effect
+        mock_s3.list_objects_v2.return_value = {
+            "Contents": [{"Key": "raw/season_2026_27/gw15_players/player_328.json"}]
+        }
+
+        result = load_player_histories_from_s3(mock_s3, "test-bucket", 15, "2026_27")
+
+        assert result[328] == {"history": [], "history_past": []}
 
     def test_fallback_to_individual_files(self):
         """Test fallback to individual player files when combined file missing."""
