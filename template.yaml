@@ -17,6 +17,9 @@ Parameters:
       - dev
       - prod
 
+Conditions:
+  IsProd: !Equals [!Ref Environment, prod]
+
 Globals:
   Function:
     Timeout: 300
@@ -243,7 +246,8 @@ Resources:
             Description: Run FPL prediction pipeline weekly
             # Friday 18:00 AEST (Queensland has no daylight-saving changes).
             Schedule: "cron(0 8 ? * FRI *)"
-            Enabled: true
+            # Dev is paused: only prod runs on the schedule.
+            State: !If [IsProd, ENABLED, DISABLED]
 
   # SNS Alerts
   AlertTopic:
