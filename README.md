@@ -56,6 +56,8 @@ make local-up                   # Start LocalStack (S3, DynamoDB)
 make local-down                 # Stop LocalStack
 make local-logs                 # View LocalStack logs
 make local-api                  # Start local API with SAM CLI
+make local-pipeline GW=16       # Run the pipeline in memory and compare with prod
+make local-pipeline GW=16 MODEL_DIR=models/  # Same, with a locally trained model
 
 # Testing
 make test                       # Run all tests (unit + integration)
@@ -69,7 +71,7 @@ make backfill END_GW=22         # Backfill up to GW22 only
 make archive-predictions ARCHIVE_SEASON=2025_26  # Archive without deleting
 make quality-gate               # Compare early-season model with the baseline
 make train-local                # Gate, then refit on all seasons incl. current
-make train-and-upload ENV=dev   # Gate, refit, and upload the dev model
+make train-and-upload           # Gate, refit, and upload the model to prod
 
 # Pipeline
 make run-pipeline               # Trigger pipeline (auto-detect gameweek)
@@ -86,9 +88,9 @@ make predictions GW=22          # All predictions for a gameweek
 make lint                       # Run lint checks (black, isort, flake8)
 make format                     # Auto-format code (black, isort)
 
-# AWS Deployment
+# AWS Deployment (prod is the only environment)
 make build                      # Build SAM application
-make deploy-dev                 # Deploy to dev environment
+make deploy-prod                # Deploy to prod environment
 
 # Cleanup
 make clean                      # Remove build artifacts and caches
@@ -131,7 +133,7 @@ auto-haaland/
 ## Data Storage
 
 ```
-s3://fpl-ml-data-{env}/raw/season_YYYY_YY/
+s3://fpl-ml-data-prod/raw/season_YYYY_YY/
 ├── gwN_bootstrap.json       # Players, teams, gameweeks
 ├── gwN_fixtures.json        # Fixtures for gameweek N
 └── gwN_players/
@@ -150,10 +152,9 @@ s3://fpl-ml-data-{env}/raw/season_YYYY_YY/
 
 - 60% Unit Tests (fast, no dependencies)
 - 30% Integration Tests (LocalStack/moto)
-- 10% E2E Tests (real AWS, minimal)
+- 10% E2E Tests (`make local-pipeline`)
 
 
 ## Cost Estimate
 
-- **Development**: ~$3-6
-- **Production**: (~$0.60/gameweek)
+- Under US$1 per month in total, mostly container image and S3 storage

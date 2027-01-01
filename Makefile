@@ -1,7 +1,6 @@
-.PHONY: setup install test test-unit test-integration local-up local-down local-api local-logs clean help import-historical backfill archive-predictions quality-gate train-local train-and-upload tune top haul player compare predictions run-pipeline lint format deploy-prod
+.PHONY: setup install test test-unit test-integration local-up local-down local-api local-logs local-pipeline clean help import-historical backfill archive-predictions quality-gate train-local train-and-upload tune top haul player compare predictions run-pipeline lint format deploy-prod
 
-# Environment: dev (default) or prod
-ENV ?= dev
+ENV := prod
 ARCHIVE_SEASON ?= 2025_26
 
 # Helper for comma in $(if ...) expansions
@@ -11,9 +10,8 @@ comma := ,
 help:
 	@echo "Auto-Haaland FPL ML System - Development Commands"
 	@echo ""
-	@echo "Environment: ENV=dev (default) or ENV=prod"
-	@echo "  Example: make train-and-upload ENV=prod"
-	@echo "  Example: make run-pipeline ENV=prod GW=23"
+	@echo "AWS commands act on prod, the only deployed environment."
+	@echo "Use make local-pipeline to test changes first."
 	@echo ""
 	@echo "Setup:"
 	@echo "  make setup          - Install development dependencies"
@@ -24,6 +22,7 @@ help:
 	@echo "  make local-down     - Stop LocalStack"
 	@echo "  make local-logs     - Show LocalStack logs"
 	@echo "  make local-api      - Start local API with SAM CLI"
+	@echo "  make local-pipeline GW=16 - Run the pipeline in memory and compare with prod"
 	@echo ""
 	@echo "Testing:"
 	@echo "  make test           - Run all tests"
@@ -56,7 +55,6 @@ help:
 	@echo ""
 	@echo "AWS Deployment:"
 	@echo "  make build          - Build SAM application"
-	@echo "  make deploy-dev     - Deploy to dev environment"
 	@echo "  make deploy-prod    - Deploy to prod environment"
 	@echo ""
 	@echo "Cleanup:"
@@ -99,6 +97,12 @@ local-logs:
 local-api:
 	@echo "Starting local API Gateway..."
 	sam local start-api --host 0.0.0.0 --port 3000
+
+local-pipeline:
+ifndef GW
+	$(error GW is required. Usage: make local-pipeline GW=16)
+endif
+	venv/bin/python scripts/run_local_pipeline.py --gameweek $(GW) $(if $(MODEL_DIR),--model-dir $(MODEL_DIR),)
 
 import-historical:
 	@echo "Importing historical data..."
@@ -193,10 +197,6 @@ format:
 build:
 	@echo "Building SAM application..."
 	sam build
-
-deploy-dev:
-	@echo "Deploying to dev environment..."
-	sam deploy --config-env dev --resolve-image-repos
 
 deploy-prod:
 	@echo "Deploying to prod environment..."

@@ -17,12 +17,21 @@
       ],
       "Catch": [
         {
+          "ErrorEquals": ["PreviousGameweekUnfinishedError"],
+          "ResultPath": "$.error",
+          "Next": "SkipRun"
+        },
+        {
           "ErrorEquals": ["States.ALL"],
           "ResultPath": "$.error",
           "Next": "NotifyFailure"
         }
       ],
       "Next": "ProcessFeatures"
+    },
+    "SkipRun": {
+      "Type": "Succeed",
+      "Comment": "The previous gameweek is still being played. The next daily run tries again."
     },
     "ProcessFeatures": {
       "Type": "Task",

@@ -1210,8 +1210,8 @@ def main():
     parser.add_argument(
         "--bucket",
         type=str,
-        default="fpl-ml-data-dev",
-        help="S3 bucket for model upload (default: fpl-ml-data-dev)",
+        default="fpl-ml-data-prod",
+        help="S3 bucket for model upload (default: fpl-ml-data-prod)",
     )
     parser.add_argument(
         "--model-key",

@@ -8,7 +8,7 @@ using the same feature engineering as the feature processor Lambda.
 Usage:
     python scripts/backfill_current_season.py --output-dir data/current/
     python scripts/backfill_current_season.py --output-dir data/current/ \
-        --upload-s3 --bucket fpl-ml-data-dev --start-gw 1
+        --upload-s3 --bucket fpl-ml-data-prod --start-gw 1
 """
 
 import argparse
@@ -595,8 +595,8 @@ def main():
     parser.add_argument(
         "--bucket",
         type=str,
-        default="fpl-ml-data-dev",
-        help="S3 bucket name (default: fpl-ml-data-dev)",
+        default="fpl-ml-data-prod",
+        help="S3 bucket name (default: fpl-ml-data-prod)",
     )
     parser.add_argument(
         "--end-gw",

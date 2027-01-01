@@ -384,8 +384,8 @@ def run(state_machine: str | None, region: str):
 @click.option(
     "--bucket",
     type=str,
-    default="fpl-ml-data-dev",
-    help="S3 bucket for model upload (default: fpl-ml-data-dev)",
+    default="fpl-ml-data-prod",
+    help="S3 bucket for model upload (default: fpl-ml-data-prod)",
 )
 @click.option(
     "--temporal-split/--random-split",
@@ -456,8 +456,8 @@ def train(
 @click.option(
     "--bucket",
     type=str,
-    default="fpl-ml-data-dev",
-    help="S3 bucket name (default: fpl-ml-data-dev)",
+    default="fpl-ml-data-prod",
+    help="S3 bucket name (default: fpl-ml-data-prod)",
 )
 def import_historical(seasons: str, output_dir: str, upload_s3: bool, bucket: str):
     """Import historical FPL data from vaastav/Fantasy-Premier-League."""
@@ -498,8 +498,8 @@ def import_historical(seasons: str, output_dir: str, upload_s3: bool, bucket: st
 @click.option(
     "--bucket",
     type=str,
-    default="fpl-ml-data-dev",
-    help="S3 bucket name (default: fpl-ml-data-dev)",
+    default="fpl-ml-data-prod",
+    help="S3 bucket name (default: fpl-ml-data-prod)",
 )
 def backfill(output_dir: str, start_gw: int, upload_s3: bool, bucket: str):
     """Backfill current season data using the FPL API."""

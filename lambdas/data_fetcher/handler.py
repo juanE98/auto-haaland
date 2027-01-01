@@ -33,6 +33,10 @@ class PredictionWindowError(ValueError):
     """Raised when a live prediction would use incomplete or late data."""
 
 
+class PreviousGameweekUnfinishedError(PredictionWindowError):
+    """Raised when it is too early to predict; the state machine skips the run."""
+
+
 def validate_prediction_window(
     bootstrap: Dict[str, Any],
     gameweek: int,
@@ -58,7 +62,7 @@ def validate_prediction_window(
         raise PredictionWindowError(f"Target gameweek {gameweek} deadline has passed")
 
     if gameweek > 1 and not events.get(gameweek - 1, {}).get("finished", False):
-        raise PredictionWindowError(
+        raise PreviousGameweekUnfinishedError(
             f"Cannot predict gameweek {gameweek} until the previous gameweek is finished"
         )
 

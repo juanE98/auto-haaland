@@ -4,6 +4,7 @@ Unit tests for data_fetcher Lambda handler.
 
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
@@ -35,8 +36,21 @@ class TestPredictionWindow:
             ]
         }
 
-        with pytest.raises(ValueError, match="previous gameweek"):
+        with pytest.raises(
+            data_fetcher.PreviousGameweekUnfinishedError, match="previous gameweek"
+        ):
             data_fetcher.validate_prediction_window(bootstrap, 2)
+
+    def test_state_machine_skips_only_when_previous_gameweek_is_unfinished(self):
+        definition = json.loads(Path("statemachine/pipeline.asl.json").read_text())
+        catches = definition["States"]["FetchData"]["Catch"]
+
+        assert catches[0]["ErrorEquals"] == [
+            data_fetcher.PreviousGameweekUnfinishedError.__name__
+        ]
+        assert definition["States"][catches[0]["Next"]]["Type"] == "Succeed"
+        assert catches[1]["ErrorEquals"] == ["States.ALL"]
+        assert catches[1]["Next"] == "NotifyFailure"
 
     def test_rejects_after_target_deadline(self):
         bootstrap = {

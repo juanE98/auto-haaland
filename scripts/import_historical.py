@@ -8,7 +8,7 @@ Usage:
     python scripts/import_historical.py --seasons 2021-22,2022-23,2023-24 \
         --output-dir data/historical/
     python scripts/import_historical.py --seasons 2023-24 --output-dir data/historical/ \
-        --upload-s3 --bucket fpl-ml-data-dev
+        --upload-s3 --bucket fpl-ml-data-prod
 """
 
 import argparse
@@ -774,8 +774,8 @@ def main():
     parser.add_argument(
         "--bucket",
         type=str,
-        default="fpl-ml-data-dev",
-        help="S3 bucket name (default: fpl-ml-data-dev)",
+        default="fpl-ml-data-prod",
+        help="S3 bucket name (default: fpl-ml-data-prod)",
     )
 
     args = parser.parse_args()
