@@ -10,7 +10,7 @@ def test_sends_api_key_header_when_set(mock_get, monkeypatch):
     monkeypatch.setenv("API_KEY", "test-key")
     mock_get.return_value = MagicMock(json=lambda: {})
 
-    FPLClient("https://example.test/dev/").get_top(gameweek=5)
+    FPLClient("https://example.test/prod/").get_top(gameweek=5)
 
     assert mock_get.call_args.kwargs["headers"] == {"x-api-key": "test-key"}
 

@@ -10,15 +10,13 @@ Metadata:
         - W3005
 
 Parameters:
+  # Kept as a parameter: a literal StageName changes the logical IDs SAM generates
+  # for the live API stage, which CloudFormation would then try to replace.
   Environment:
     Type: String
-    Default: dev
+    Default: prod
     AllowedValues:
-      - dev
       - prod
-
-Conditions:
-  IsProd: !Equals [!Ref Environment, prod]
 
 Globals:
   Function:
@@ -28,10 +26,25 @@ Resources:
   # S3 Bucket
   FPLDataBucket:
     Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       BucketName: !Sub "fpl-ml-data-${Environment}"
       VersioningConfiguration:
         Status: Enabled
+      LifecycleConfiguration:
+        # Pipeline runs overwrite these files; model and prediction versions are kept.
+        Rules:
+          - Id: ExpireOldRawVersions
+            Status: Enabled
+            Prefix: raw/
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 7
+          - Id: ExpireOldProcessedVersions
+            Status: Enabled
+            Prefix: processed/
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 7
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
@@ -45,9 +58,13 @@ Resources:
   # DynamoDB Table with GSIs
   FPLPredictionsTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub "fpl-predictions-${Environment}"
       BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
       AttributeDefinitions:
         - AttributeName: player_id
           AttributeType: N
@@ -245,9 +262,9 @@ Resources:
           Properties:
             Description: Run FPL prediction pipeline weekly
             # Friday 18:00 AEST (Queensland has no daylight-saving changes).
+            # Trigger gameweeks with midweek deadlines manually.
             Schedule: "cron(0 8 ? * FRI *)"
-            # Dev is paused: only prod runs on the schedule.
-            State: !If [IsProd, ENABLED, DISABLED]
+            State: ENABLED
 
   # SNS Alerts
   AlertTopic:
