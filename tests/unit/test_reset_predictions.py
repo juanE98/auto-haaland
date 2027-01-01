@@ -9,8 +9,8 @@ from scripts.reset_predictions import archive_predictions, clear_predictions
 
 
 def test_archive_predictions_paginates_and_verifies_upload():
-    table = MagicMock(name="fpl-predictions-dev")
-    table.name = "fpl-predictions-dev"
+    table = MagicMock(name="fpl-predictions-prod")
+    table.name = "fpl-predictions-prod"
     table.scan.side_effect = [
         {
             "Items": [{"player_id": 1, "gameweek": 38, "score": Decimal("5.5")}],
@@ -39,8 +39,8 @@ def test_archive_predictions_paginates_and_verifies_upload():
 
 
 def test_archive_predictions_rejects_incomplete_upload():
-    table = MagicMock(name="fpl-predictions-dev")
-    table.name = "fpl-predictions-dev"
+    table = MagicMock(name="fpl-predictions-prod")
+    table.name = "fpl-predictions-prod"
     table.scan.return_value = {"Items": [{"player_id": 1, "gameweek": 38}]}
     s3 = MagicMock()
     s3.head_object.return_value = {"ContentLength": 1}

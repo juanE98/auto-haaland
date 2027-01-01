@@ -1,18 +1,7 @@
 name: Deploy
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      environment:
-        description: "Environment to deploy"
-        required: true
-        default: "dev"
-        type: choice
-        options:
-          - dev
-          - prod
 
 env:
   PYTHON_VERSION: "3.12"
@@ -45,7 +34,7 @@ jobs:
     name: Deploy to AWS
     needs: test
     runs-on: ubuntu-latest
-    environment: ${{ github.event.inputs.environment || 'dev' }}
+    environment: prod
 
     permissions:
       id-token: write
@@ -77,7 +66,7 @@ jobs:
       - name: SAM deploy
         run: |
           sam deploy \
-            --config-env ${{ github.event.inputs.environment || 'dev' }} \
+            --config-env prod \
             --no-confirm-changeset \
             --no-fail-on-empty-changeset \
             --resolve-image-repos
